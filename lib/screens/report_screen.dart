@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/transaction_provider.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'category_detail_screen.dart';
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
@@ -13,7 +14,8 @@ class ReportScreen extends StatefulWidget {
 
 class _ReportScreenState extends State<ReportScreen> {
   bool _isSearching = false;
-  bool _isExpenseView = true; // true: Chi tiêu, false: Thu nhập
+  bool _isExpenseView = true;
+  bool _isYearly = false;
   DateTime _focusedDate = DateTime.now();
   DateTime _viewingMonth = DateTime.now();
   final TextEditingController _searchController = TextEditingController();
@@ -64,7 +66,7 @@ class _ReportScreenState extends State<ReportScreen> {
     final provider = context.watch<TransactionProvider>();
     
     // Lấy dữ liệu thực tế từ Provider
-    final summaryData = provider.getCategorySummary(_isExpenseView, _focusedDate);
+    final summaryData = provider.getCategorySummary(_isExpenseView, _focusedDate, _isYearly);
     final double totalInMonth = summaryData.fold(0, (sum, item) => sum + item['amount']);
 
     return Scaffold(
@@ -98,6 +100,7 @@ class _ReportScreenState extends State<ReportScreen> {
     return AppBar(
       backgroundColor: Colors.teal[400],
       elevation: 0.5,
+      centerTitle: true,
       leading: IconButton(
         icon: const Icon(Icons.share_outlined, color: Colors.white),
         onPressed: _showShareOptions,
@@ -111,8 +114,31 @@ class _ReportScreenState extends State<ReportScreen> {
                 border: InputBorder.none,
               ),
             )
-          : const Text('Báo cáo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-          centerTitle: true,
+          : Column( // Dùng Column để hiện cả chữ Báo cáo và nút gạt
+        children: [
+          const Text('Báo cáo', style: TextStyle(color: Colors.white, fontSize: 16)),
+          const SizedBox(height: 4),
+          
+          SizedBox(
+            height: 30,
+            child: ToggleButtons(
+              borderRadius: BorderRadius.circular(10),
+              selectedColor: Colors.teal[400],
+              fillColor: Colors.white,
+              color: Colors.white70,
+              
+              constraints: const BoxConstraints(minHeight: 25, minWidth: 60),
+              isSelected: [!_isYearly, _isYearly],
+              onPressed: (index) => setState(() => _isYearly = index == 1),
+              
+              children: const [
+                Text('Tháng', style: TextStyle(fontSize: 12)), 
+                Text('Năm', style: TextStyle(fontSize: 12))
+              ],
+            ),
+          ),
+        ],
+      ),
       actions: [
         IconButton(
           icon: Icon(_isSearching ? Icons.close : Icons.search, color: Colors.white),
@@ -153,23 +179,19 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _buildReportSummary(TransactionProvider provider, DateTime viewingMonth) {
+  Widget _buildReportSummary(TransactionProvider provider, DateTime date) {
   final fmt = NumberFormat('#,###');
   
   // Lọc giao dịch theo tháng/năm đang xem
-  final monthlyTransactions = provider.transactions.where((tx) =>
-      tx.date.month == viewingMonth.month && 
-      tx.date.year == viewingMonth.year
-  ).toList();
+  final filteredTransactions = provider.transactions.where((tx) {
+    bool matchYear = tx.date.year == date.year;
+    bool matchMonth = _isYearly ? true : tx.date.month == date.month;
+    return matchYear && matchMonth;
+  }).toList();
 
   // Tính toán số liệu
-  double income = monthlyTransactions
-      .where((tx) => !tx.isExpense)
-      .fold(0, (sum, item) => sum + item.amount);
-      
-  double expense = monthlyTransactions
-      .where((tx) => tx.isExpense)
-      .fold(0, (sum, item) => sum + item.amount);
+  double income = filteredTransactions.where((tx) => !tx.isExpense).fold(0, (sum, item) => sum + item.amount);
+  double expense = filteredTransactions.where((tx) => tx.isExpense).fold(0, (sum, item) => sum + item.amount);
 
   return Container(
     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -192,7 +214,7 @@ class _ReportScreenState extends State<ReportScreen> {
         _verticalDivider(),
         _summaryColumn('Chi tiêu', fmt.format(expense), Colors.red[600]!),
         _verticalDivider(),
-        _summaryColumn('Thu chi', fmt.format(income - expense), Colors.blue[600]!),
+        _summaryColumn('Số dư', fmt.format(income - expense), Colors.blue[600]!),
       ],
     ),
   );
@@ -338,14 +360,12 @@ Widget _verticalDivider() {
           ),
           title: Text(item['name']),
           subtitle: Text('$percent%'),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('${NumberFormat('#,###').format(item['amount'])} đ', 
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-              const Icon(Icons.chevron_right, color: Colors.grey),
-            ],
-          ),
+          trailing: Icon(Icons.chevron_right),
+            onTap: () {
+    // Chuyển sang trang biểu đồ chi tiết (Trang này bạn tạo mới nhé)
+    Navigator.push(context, MaterialPageRoute(builder: (context) => CategoryDetailScreen(name: item['name'])));
+  },
+          
         );
       },
     );

@@ -5,23 +5,22 @@ import '../models/transaction_model.dart'; // MỚI
 import '../providers/transaction_provider.dart'; // MỚI
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
+import 'edit_transaction_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
-
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
   bool isExpense = true;
+  String selectedCategoryName = 'Thành viên';
   int selectedCategoryIndex = 0;
   DateTime _selectedDate = DateTime.now();
-
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
-
-  // --- Logic xử lý ---
+  final TextEditingController _newCategoryController = TextEditingController();
 
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
@@ -37,127 +36,99 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  // CẬP NHẬT: Hàm lưu dữ liệu vào SQLite qua Provider
-  void _saveData() {
-    if (_amountController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vui lòng nhập số tiền!'), backgroundColor: Colors.orange),
-      );
-      return;
-    }
-
-    // Lấy tên hạng mục từ danh sách mock dựa trên index đang chọn
-    final currentCategories = isExpense ? mockExpenseCategories : mockIncomeCategories;
-    final selectedCategoryName = currentCategories[selectedCategoryIndex].name;
-
-    // 1. Tạo đối tượng TransactionModel
-    final newTransaction = TransactionModel(
-      title: _noteController.text.isEmpty ? selectedCategoryName : _noteController.text,
-      amount: double.tryParse(_amountController.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0,
-      date: _selectedDate,
-      categoryName: selectedCategoryName,
-      isExpense: isExpense,
-    );
-
-    // 2. Gọi Provider để lưu vào SQLite
-    context.read<TransactionProvider>().addTransaction(newTransaction);
-
-    // 3. Thông báo và xóa form
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đã lưu giao dịch thành công!'), backgroundColor: Colors.green),
-    );
-    
-    _amountController.clear();
-    _noteController.clear();
-    FocusScope.of(context).unfocus(); // Đóng bàn phím
-  }
-
-  void _showEditCategoryBottomSheet() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(20),
-          height: 300,
-          child: Column(
-            children: [
-              const Text(
-                'Thêm danh mục ẩn',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 20),
-              Expanded(
-                child: GridView.count(
-                  crossAxisCount: 4,
-                  children: [
-                    _buildHiddenCategoryItem(Icons.pets, 'Thú cưng'),
-                    _buildHiddenCategoryItem(Icons.redeem, 'Quà tặng'),
-                    _buildHiddenCategoryItem(Icons.fitness_center, 'Thể thao'),
-                    _buildHiddenCategoryItem(Icons.plumbing, 'Sửa chữa'),
-                  ],
-                ),
-              ),
-            ],
+  void _showCategoryManager() {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, top: 20, left: 20, right: 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Thêm danh mục mới', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          TextField(
+            controller: _newCategoryController,
+            decoration: const InputDecoration(hintText: 'Tên danh mục...', suffixIcon: Icon(Icons.add)),
+            onSubmitted: (value) {
+              if (value.isNotEmpty) {
+                // Ở đây bạn có thể lưu vào một danh sách custom trong Provider nếu muốn bền vững hơn
+                setState(() {
+                   // Mock thêm vào danh sách hiển thị hiện tại
+                });
+                Navigator.pop(context);
+              }
+            },
           ),
-        );
-      },
+          const SizedBox(height: 20),
+        ],
+      ),
+    ),
+  );
+}
+
+  void _saveData() {
+  if (_amountController.text.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Vui lòng nhập số tiền!'), backgroundColor: Colors.orange),
     );
+    return;
   }
 
-  Widget _buildHiddenCategoryItem(IconData icon, String name) {
-    return Column(
-      children: [
-        IconButton(
-          icon: Icon(icon, color: Colors.blue),
-          onPressed: () {
-            // Logic khi chọn danh mục ẩn có thể thêm ở đây
-            Navigator.pop(context);
-          },
-        ),
-        Text(name, style: const TextStyle(fontSize: 12)),
-      ],
-    );
-  }
+  // --- BƯỚC 1: XỬ LÝ SỐ TIỀN (Sửa lỗi cú pháp của bạn ở đây) ---
+  // Lấy text từ controller (ví dụ "1,000,000"), xóa dấu phẩy đi để thành "1000000"
+  String cleanAmount = _amountController.text.replaceAll(',', '');
+  double finalAmount = double.tryParse(cleanAmount) ?? 0.0;
 
-  // ... (Giữ nguyên hàm _showEditCategoryBottomSheet và _buildHiddenCategoryItem)
+  // --- BƯỚC 2: XỬ LÝ DANH MỤC ---
+  final currentCategories = isExpense ? mockExpenseCategories : mockIncomeCategories;
+  final selectedCategoryName = currentCategories[selectedCategoryIndex].name;
 
-  // --- Giao diện chính ---
+  // --- BƯỚC 3: TẠO MODEL VÀ LƯU ---
+  final newTransaction = TransactionModel(
+    title: _noteController.text.isEmpty ? selectedCategoryName : _noteController.text,
+    amount: finalAmount, // Truyền biến số thực đã được làm sạch vào đây
+    date: _selectedDate,
+    categoryName: selectedCategoryName,
+    isExpense: isExpense,
+  );
+
+  // Gọi Provider để lưu vào SQLite
+  context.read<TransactionProvider>().addTransaction(newTransaction);
+
+  // --- BƯỚC 4: THÔNG BÁO VÀ RESET ---
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Đã lưu giao dịch thành công!'), backgroundColor: Colors.green),
+  );
+  
+  _amountController.clear();
+  _noteController.clear();
+  FocusScope.of(context).unfocus(); // Đóng bàn phím
+}
 
   @override
   Widget build(BuildContext context) {
-    // MỚI: Lắng nghe Provider
     final provider = context.watch<TransactionProvider>();
     final transactions = provider.transactions;
-
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: _buildAppBar(),
       body: SafeArea(
         child: provider.isLoading 
-          ? const Center(child: CircularProgressIndicator()) // Hiện loading khi DB đang mở
+          ? const Center(child: CircularProgressIndicator()) 
           : SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // MỚI: Hiển thị số dư thực tế
-                  
-                    
                     const SizedBox(height: 24),
                     _buildInputForm(),
                     const SizedBox(height: 24),
                     _buildCategoryGrid(),
                     const SizedBox(height: 32),
                     _buildPrimaryActionButton(),
-
                     const SizedBox(height: 32),
-                    // MỚI: Hiển thị lịch sử giao dịch bên dưới form
-                    const Text('GIAO DỊCH GẦN ĐÂY', 
-                      style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold)),
+                    _buildTransactionHeader(),
                     const SizedBox(height: 12),
                     _buildTransactionList(transactions),
                   ],
@@ -168,47 +139,74 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // MỚI: Widget hiển thị số dư
-  
+  Widget _buildTransactionHeader() {
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        const Text('Giao dịch gần đây', style: TextStyle(fontWeight: FontWeight.bold)),
+        TextButton(
+          onPressed: () => Navigator.pushNamed(context, '/calendar'), // Hoặc màn hình tất cả giao dịch
+          child: const Text('Xem tất cả'),
+        )
+      ],
+    ),
+  );
+}
 
-  
-
-  // MỚI: Widget hiển thị danh sách lịch sử từ SQLite
   Widget _buildTransactionList(List<TransactionModel> transactions) {
-    if (transactions.isEmpty) {
-      return const Center(child: Text('Chưa có giao dịch nào', style: TextStyle(color: Colors.grey)));
-    }
-
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: transactions.length > 5 ? 5 : transactions.length, // Hiện 5 cái gần nhất ở Home
-      itemBuilder: (context, index) {
-        final tx = transactions[index];
-        return Card(
-          elevation: 0,
-          margin: const EdgeInsets.only(bottom: 8),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: tx.isExpense ? Colors.red[50] : Colors.green[50],
-              child: Icon(tx.isExpense ? Icons.remove : Icons.add, 
-                color: tx.isExpense ? Colors.red : Colors.green),
-            ),
-            title: Text(tx.categoryName, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text(DateFormat('dd/MM').format(tx.date) + (tx.title.isNotEmpty ? ' • ${tx.title}' : '')),
-            trailing: Text(
-              '${tx.isExpense ? "-" : "+"}${NumberFormat('#,###').format(tx.amount)} đ',
-              style: TextStyle(
-                color: tx.isExpense ? Colors.red : Colors.green,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        );
-      },
-    );
+  if (transactions.isEmpty) {
+    return const Center(child: Text('Chưa có giao dịch nào', style: TextStyle(color: Colors.grey)));
   }
+  
+  return ListView.builder(
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    itemCount: transactions.length > 5 ? 5 : transactions.length,
+    itemBuilder: (context, index) {
+      final tx = transactions[index];
+      return Card(
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: ListTile(
+          leading: CircleAvatar(
+            backgroundColor: tx.isExpense ? Colors.red[50] : Colors.green[50],
+            child: Icon(tx.isExpense ? Icons.remove : Icons.add, 
+              color: tx.isExpense ? Colors.red : Colors.green),
+          ),
+          title: Text(tx.categoryName, style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: Text(DateFormat('dd/MM').format(tx.date) + (tx.title.isNotEmpty ? ' • ${tx.title}' : '')),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${tx.isExpense ? "-" : "+"}${NumberFormat('#,###').format(tx.amount)} đ',
+                style: TextStyle(
+                  color: tx.isExpense ? Colors.red : Colors.green,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(width: 4), // Thu nhỏ khoảng cách lại một chút cho đẹp
+              IconButton(
+                icon: const Icon(Icons.edit_outlined, size: 20, color: Colors.blueGrey),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => EditTransactionScreen(transaction: tx),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ); // Đóng Card
+    }, // Đóng itemBuilder
+  ); // Đóng ListView
+}
 
   // ... (Các hàm _buildAppBar, _buildToggleBtn, _buildInputForm, _buildCategoryGrid, _buildPrimaryActionButton giữ nguyên nội dung nhưng _buildPrimaryActionButton gọi _saveData đã được cập nhật)
 
@@ -302,12 +300,20 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const Divider(),
           TextField(
-            controller: _amountController,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            decoration: const InputDecoration(hintText: '0', suffixText: 'đ', border: InputBorder.none, icon: Icon(Icons.attach_money)),
-          ),
+  controller: _amountController,
+  keyboardType: TextInputType.number,
+  inputFormatters: [
+    FilteringTextInputFormatter.digitsOnly, 
+    CurrencyInputFormatter() // <--- THÊM DÒNG NÀY VÀO ĐÂY
+  ],
+  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+  decoration: const InputDecoration(
+    hintText: '0', 
+    suffixText: 'đ', 
+    border: InputBorder.none, 
+    icon: Icon(Icons.attach_money)
+  ),
+),
         ],
       ),
     );
@@ -322,16 +328,17 @@ class _HomeScreenState extends State<HomeScreen> {
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, childAspectRatio: 1.2),
       itemBuilder: (context, index) {
         final category = currentCategories[index];
-        final isEditBtn = index == currentCategories.length - 1;
-        
         return GestureDetector(
-          onTap: () {
-            if (isEditBtn) {
-              _showEditCategoryBottomSheet();
-            } else {
-              setState(() => selectedCategoryIndex = index);
-            }
-          },
+ onTap: () {
+  if (category.name == 'Chỉnh sửa') {
+    _showCategoryManager(); // Đổi từ _showAddCategoryDialog thành _showCategoryManager
+  } else {
+    setState(() {
+      selectedCategoryName = category.name; 
+      selectedCategoryIndex = index; 
+    });
+  }
+},
           child: Container(
             margin: const EdgeInsets.all(4),
             decoration: BoxDecoration(
@@ -365,6 +372,22 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Text(isExpense ? 'Nhập khoản chi' : 'Nhập khoản thu', 
           style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
       ),
+    );
+  }
+}
+
+
+class CurrencyInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    if (newValue.text.isEmpty) return newValue;
+    String cleanText = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    double value = double.parse(cleanText);
+    final formatter = NumberFormat('#,###', 'en_US');
+    String newText = formatter.format(value);
+    return newValue.copyWith(
+      text: newText,
+      selection: TextSelection.collapsed(offset: newText.length),
     );
   }
 }

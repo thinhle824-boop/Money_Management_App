@@ -48,15 +48,16 @@ class TransactionProvider with ChangeNotifier {
 
   // --- LOGIC BÁO CÁO (REPORT) ---
 
-  List<Map<String, dynamic>> getCategorySummary(bool isExpense, DateTime date) {
-    // 1. Lọc giao dịch theo loại và theo đúng THÁNG/NĂM được chọn
-    final filtered = _transactions.where((tx) =>
-        tx.isExpense == isExpense &&
-        tx.date.month == date.month &&
-        tx.date.year == date.year).toList();
+  List<Map<String, dynamic>> getCategorySummary(bool isExpense, DateTime date, bool isYearly) {
+    final filtered = _transactions.where((tx) {
+    bool matchType = tx.isExpense == isExpense;
+    bool matchYear = tx.date.year == date.year;
+    bool matchMonth = isYearly ? true : tx.date.month == date.month;
+    return matchType && matchYear && matchMonth;
+  }).toList();
 
     // 2. Tính tổng số tiền của riêng các mục đã lọc (tháng đó) để chia phần trăm cho chính xác
-    double monthlyTotal = filtered.fold(0, (sum, item) => sum + item.amount);
+    double total = filtered.fold(0, (sum, item) => sum + item.amount);
 
     Map<String, double> summary = {};
     for (var tx in filtered) {
@@ -66,7 +67,7 @@ class TransactionProvider with ChangeNotifier {
     return summary.entries.map((e) => {
       'name': e.key,
       'amount': e.value,
-      'percent': monthlyTotal > 0 ? (e.value / monthlyTotal) : 0.0,
+      'percent': total > 0 ? (e.value / total) : 0.0,
     }).toList();
   }
 

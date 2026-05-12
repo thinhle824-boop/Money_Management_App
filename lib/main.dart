@@ -26,13 +26,22 @@ class MoneyManagerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Quản lý tài chính',
-      theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true,),
-      home: const MainNavigationShell(), // Thay bằng tên Widget màn hình chính của bạn
-      debugShowCheckedModeBanner: false,
-    );
-  }
+  return MaterialApp(
+    title: 'Quản lý tài chính',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(primarySwatch: Colors.teal, useMaterial3: true),
+    
+    // 1. XÓA dòng home: const MainNavigationShell(),
+    // 2. Dùng initialRoute để chỉ định điểm bắt đầu
+    initialRoute: '/', 
+    
+    routes: {
+      '/': (context) => const MainNavigationShell(), // Màn hình có Bottom Bar là gốc
+      '/calendar': (context) => const CalendarScreen(), // Màn hình Lịch riêng biệt
+      '/report': (context) => const ReportScreen(),
+    },
+  );
+}
 }
 
 class MainNavigationShell extends StatefulWidget {

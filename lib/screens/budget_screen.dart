@@ -31,7 +31,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
     final provider = context.watch<TransactionProvider>();
     
     // 1. Lấy chi tiêu thực tế từng hạng mục của tháng được chọn
-    final summaryData = provider.getCategorySummary(true, _selectedDate);
+    final summaryData = provider.getCategorySummary(true, _selectedDate, false);
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
