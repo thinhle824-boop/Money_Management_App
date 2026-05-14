@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart'; // MỚI
+import 'package:provider/provider.dart'; 
 import '../models/category_model.dart';
-import '../models/transaction_model.dart'; // MỚI
-import '../providers/transaction_provider.dart'; // MỚI
+import '../models/transaction_model.dart';
+import '../providers/transaction_provider.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'edit_transaction_screen.dart';
@@ -21,6 +21,16 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
   final TextEditingController _newCategoryController = TextEditingController();
+  late List<CategoryModel> localExpenseCategories;
+  late List<CategoryModel> localIncomeCategories;
+
+  @override
+  void initState() {
+    super.initState();
+    // Khởi tạo danh sách từ mock data khi màn hình vừa mở
+    localExpenseCategories = List.from(mockExpenseCategories);
+    localIncomeCategories = List.from(mockIncomeCategories);
+  }
 
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
@@ -41,20 +51,38 @@ class _HomeScreenState extends State<HomeScreen> {
     context: context,
     isScrollControlled: true,
     builder: (context) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, top: 20, left: 20, right: 20),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom, 
+        top: 20, left: 20, right: 20
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text('Thêm danh mục mới', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           TextField(
             controller: _newCategoryController,
-            decoration: const InputDecoration(hintText: 'Tên danh mục...', suffixIcon: Icon(Icons.add)),
+            decoration: const InputDecoration(
+              hintText: 'Tên danh mục...', 
+              suffixIcon: Icon(Icons.add)
+            ),
             onSubmitted: (value) {
               if (value.isNotEmpty) {
-                // Ở đây bạn có thể lưu vào một danh sách custom trong Provider nếu muốn bền vững hơn
                 setState(() {
-                   // Mock thêm vào danh sách hiển thị hiện tại
+                  // Tạo danh mục mới (Icon và màu mặc định hoặc random)
+                  final newCat = CategoryModel(
+                    name: value,
+                    icon: Icons.star, // Icon mặc định
+                    color: Colors.blue, // Màu mặc định
+                  );
+
+                  if (isExpense) {
+                    // Thêm vào trước nút "Chỉnh sửa" (thường nút này nằm cuối)
+                    localExpenseCategories.insert(localExpenseCategories.length - 1, newCat);
+                  } else {
+                    localIncomeCategories.insert(localIncomeCategories.length - 1, newCat);
+                  }
                 });
+                _newCategoryController.clear();
                 Navigator.pop(context);
               }
             },
@@ -73,33 +101,21 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     return;
   }
-
-  // --- BƯỚC 1: XỬ LÝ SỐ TIỀN (Sửa lỗi cú pháp của bạn ở đây) ---
-  // Lấy text từ controller (ví dụ "1,000,000"), xóa dấu phẩy đi để thành "1000000"
   String cleanAmount = _amountController.text.replaceAll(',', '');
   double finalAmount = double.tryParse(cleanAmount) ?? 0.0;
-
-  // --- BƯỚC 2: XỬ LÝ DANH MỤC ---
-  final currentCategories = isExpense ? mockExpenseCategories : mockIncomeCategories;
+  final currentCategories = isExpense ? localExpenseCategories : localIncomeCategories;
   final selectedCategoryName = currentCategories[selectedCategoryIndex].name;
-
-  // --- BƯỚC 3: TẠO MODEL VÀ LƯU ---
   final newTransaction = TransactionModel(
     title: _noteController.text.isEmpty ? selectedCategoryName : _noteController.text,
-    amount: finalAmount, // Truyền biến số thực đã được làm sạch vào đây
+    amount: finalAmount,
     date: _selectedDate,
     categoryName: selectedCategoryName,
     isExpense: isExpense,
   );
-
-  // Gọi Provider để lưu vào SQLite
   context.read<TransactionProvider>().addTransaction(newTransaction);
-
-  // --- BƯỚC 4: THÔNG BÁO VÀ RESET ---
   ScaffoldMessenger.of(context).showSnackBar(
     const SnackBar(content: Text('Đã lưu giao dịch thành công!'), backgroundColor: Colors.green),
   );
-  
   _amountController.clear();
   _noteController.clear();
   FocusScope.of(context).unfocus(); // Đóng bàn phím
@@ -320,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildCategoryGrid() {
-    final currentCategories = isExpense ? mockExpenseCategories : mockIncomeCategories;
+    final currentCategories = isExpense ? localExpenseCategories : localIncomeCategories;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),

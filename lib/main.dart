@@ -6,16 +6,26 @@ import 'screens/budget_screen.dart';
 import 'screens/other_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/transaction_provider.dart';
+import 'providers/category_provider.dart'; // MỚI: Import CategoryProvider
 import 'package:intl/date_symbol_data_local.dart';
 
-void main() async{
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Khởi tạo định dạng ngày tháng tiếng Việt
   await initializeDateFormatting('vi', null);
 
   runApp(
-    ChangeNotifierProvider(
-      create: (context) => TransactionProvider()..fetchTransactions(), // Khởi tạo và tải DB ngay khi mở app
+    // Sử dụng MultiProvider để quản lý nhiều Provider cùng lúc
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (context) => TransactionProvider()..fetchTransactions(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CategoryProvider()..fetchCategories(), // MỚI: Khởi tạo và tải danh mục
+        ),
+      ],
       child: const MoneyManagerApp(),
     ),
   );
@@ -26,22 +36,28 @@ class MoneyManagerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-  return MaterialApp(
-    title: 'Quản lý tài chính',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(primarySwatch: Colors.teal, useMaterial3: true),
-    
-    // 1. XÓA dòng home: const MainNavigationShell(),
-    // 2. Dùng initialRoute để chỉ định điểm bắt đầu
-    initialRoute: '/', 
-    
-    routes: {
-      '/': (context) => const MainNavigationShell(), // Màn hình có Bottom Bar là gốc
-      '/calendar': (context) => const CalendarScreen(), // Màn hình Lịch riêng biệt
-      '/report': (context) => const ReportScreen(),
-    },
-  );
-}
+    return MaterialApp(
+      title: 'Quản lý tài chính',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        primarySwatch: Colors.teal, 
+        useMaterial3: true,
+        // Tùy chỉnh màu icon cho đồng bộ với theme teal của bạn
+        navigationBarTheme: NavigationBarThemeData(
+          iconTheme: WidgetStateProperty.all(const IconThemeData(color: Colors.white)),
+          labelTextStyle: WidgetStateProperty.all(
+            const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
+          ),
+        ),
+      ),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const MainNavigationShell(),
+        '/calendar': (context) => const CalendarScreen(),
+        '/report': (context) => const ReportScreen(),
+      },
+    );
+  }
 }
 
 class MainNavigationShell extends StatefulWidget {
@@ -53,37 +69,32 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
   int _selectedIndex = 0;
-  
-  // PageController giúp điều khiển việc trượt/chuyển trang
   final PageController _pageController = PageController();
 
-  // Danh sách các màn hình tương ứng với các Tab
   final List<Widget> _screens = [
-    const HomeScreen(),      // Index 0: Nhập vào
-    const CalendarScreen(),  // Index 1: Lịch
-    const ReportScreen(),   // Index 2: Báo cáo
-    const BudgetScreen(), // Index 3: Ngân sách
-    const OtherScreen(), // Index 4: Khác
+    const HomeScreen(),
+    const CalendarScreen(),
+    const ReportScreen(),
+    const BudgetScreen(),
+    const OtherScreen(),
   ];
 
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
     });
-    // Chuyển trang mượt mà
     _pageController.jumpToPage(index);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // PageView chứa các màn hình, cho phép chuyển đổi qua lại
       body: PageView(
         controller: _pageController,
         onPageChanged: (index) {
           setState(() => _selectedIndex = index);
         },
-        physics: const NeverScrollableScrollPhysics(), // Tắt vuốt tay để bắt buộc dùng menu
+        physics: const NeverScrollableScrollPhysics(),
         children: _screens,
       ),
       bottomNavigationBar: NavigationBar(
@@ -91,13 +102,29 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         onDestinationSelected: _onItemTapped,
         backgroundColor: Colors.teal[400],
         elevation: 10,
-        indicatorColor: Colors.white70.withOpacity(0.1),
+        // Màu vệt sáng khi nhấn vào icon
+        indicatorColor: Colors.white.withOpacity(0.2), 
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.edit_rounded), label: 'Nhập vào'),
-          NavigationDestination(icon: Icon(Icons.calendar_month_rounded), label: 'Lịch'),
-          NavigationDestination(icon: Icon(Icons.pie_chart_rounded), label: 'Báo cáo'),
-          NavigationDestination(icon: Icon(Icons.account_balance_rounded), label: 'Ngân sách'),
-          NavigationDestination(icon: Icon(Icons.more_horiz_rounded), label: 'Khác'),
+          NavigationDestination(
+            icon: Icon(Icons.edit_rounded, color: Colors.white), 
+            label: 'Nhập vào'
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_rounded, color: Colors.white), 
+            label: 'Lịch'
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.pie_chart_rounded, color: Colors.white), 
+            label: 'Báo cáo'
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.account_balance_rounded, color: Colors.white), 
+            label: 'Ngân sách'
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.more_horiz_rounded, color: Colors.white), 
+            label: 'Khác'
+          ),
         ],
       ),
     );
