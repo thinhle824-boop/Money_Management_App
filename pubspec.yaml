@@ -30,13 +30,16 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  intl: ^0.19.0
+  intl: ^0.20.0
   provider: ^6.1.1
   fl_chart: ^0.70.2
   sqflite: ^2.4.1        # Thêm thư viện SQLite
   path_provider: ^2.1.5
   path: ^1.8.3
-  shared_preferences: ^2.0.15
+  url_launcher: ^6.3.0
+  share_plus: ^10.1.0
+  shared_preferences: ^2.3.5
+  easy_localization: ^3.0.7
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -66,6 +69,8 @@ flutter_launcher_icons:
 
 # The following section is specific to Flutter packages.
 flutter:
+  assets:
+    - assets/langs/
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

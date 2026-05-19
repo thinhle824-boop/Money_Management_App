@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../providers/transaction_provider.dart';
 import '../models/transaction_model.dart';
 import 'EditTransactionScreen.dart';
+import '../providers/theme_provider.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -86,7 +87,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: Colors.teal[400],
+      backgroundColor: context.watch<ThemeProvider>().primaryColor,
       elevation: 0,
       title: _isSearching 
         ? TextField(

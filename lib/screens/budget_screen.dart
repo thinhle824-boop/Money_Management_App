@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/transaction_provider.dart';
+import '../providers/theme_provider.dart';
 
 class BudgetScreen extends StatefulWidget {
   const BudgetScreen({super.key});
@@ -37,8 +38,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
         title: const Text(' Ngân sách', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.teal[400],
-        elevation: 0.5,
+        backgroundColor: context.watch<ThemeProvider>().primaryColor,
         centerTitle: true,
       ),
       body: Column(

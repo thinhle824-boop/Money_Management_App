@@ -6,6 +6,8 @@ import '../providers/transaction_provider.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'edit_transaction_screen.dart';
+import '../providers/category_provider.dart';
+import '../providers/theme_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -15,21 +17,19 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool isExpense = true;
-  String selectedCategoryName = 'Thành viên';
   int selectedCategoryIndex = 0;
   DateTime _selectedDate = DateTime.now();
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
   final TextEditingController _newCategoryController = TextEditingController();
-  late List<CategoryModel> localExpenseCategories;
-  late List<CategoryModel> localIncomeCategories;
 
   @override
   void initState() {
     super.initState();
     // Khởi tạo danh sách từ mock data khi màn hình vừa mở
-    localExpenseCategories = List.from(mockExpenseCategories);
-    localIncomeCategories = List.from(mockIncomeCategories);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CategoryProvider>().fetchCategories();
+    });
   }
 
   Future<void> _selectDate(BuildContext context) async {
@@ -46,49 +46,149 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  final List<IconData> availableIcons = [
+  Icons.fastfood, Icons.shopping_cart, Icons.directions_car, Icons.house,
+  Icons.medical_services, Icons.sports_esports, Icons.flight, Icons.fitness_center,
+  Icons.school, Icons.card_giftcard, Icons.payments, Icons.work,
+  Icons.trending_up, Icons.coffee, Icons.pets, Icons.build,
+];
+
+final List<Color> availableColors = [
+  Colors.red, Colors.pink, Colors.purple, Colors.deepPurple,
+  Colors.indigo, Colors.blue, Colors.lightBlue, Colors.cyan,
+  Colors.teal, Colors.green, Colors.lightGreen, Colors.lime,
+  Colors.yellow, Colors.amber, Colors.orange, Colors.deepOrange,
+  Colors.brown, Colors.grey, Colors.blueGrey, Colors.black,
+];
+
   void _showCategoryManager() {
+  IconData selectedIcon = Icons.star; // Icon mặc định
+  Color selectedColor = Colors.blue; // Màu mặc định
+
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    builder: (context) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom, 
-        top: 20, left: 20, right: 20
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('Thêm danh mục mới', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          TextField(
-            controller: _newCategoryController,
-            decoration: const InputDecoration(
-              hintText: 'Tên danh mục...', 
-              suffixIcon: Icon(Icons.add)
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    builder: (context) => StatefulBuilder(
+      builder: (context, setModalState) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+          top: 20, left: 20, right: 20
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Thêm danh mục mới', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 15),
+            
+            // Ô nhập tên & Xem trước (Preview)
+            TextField(
+              controller: _newCategoryController,
+              decoration: InputDecoration(
+                hintText: 'Tên danh mục...',
+                // Icon xem trước sẽ đổi cả hình dáng VÀ màu sắc khi bạn chọn ở dưới
+                prefixIcon: Icon(selectedIcon, color: selectedColor), 
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
             ),
-            onSubmitted: (value) {
-              if (value.isNotEmpty) {
-                setState(() {
-                  // Tạo danh mục mới (Icon và màu mặc định hoặc random)
-                  final newCat = CategoryModel(
-                    name: value,
-                    icon: Icons.star, // Icon mặc định
-                    color: Colors.blue, // Màu mặc định
-                  );
+            const SizedBox(height: 20),
 
-                  if (isExpense) {
-                    // Thêm vào trước nút "Chỉnh sửa" (thường nút này nằm cuối)
-                    localExpenseCategories.insert(localExpenseCategories.length - 1, newCat);
-                  } else {
-                    localIncomeCategories.insert(localIncomeCategories.length - 1, newCat);
+            // --- PHẦN CHỌN MÀU SẮC ---
+            const Text('Chọn màu sắc:', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 45,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: availableColors.length,
+                itemBuilder: (context, index) {
+                  final color = availableColors[index];
+                  bool isSelected = selectedColor == color;
+                  return GestureDetector(
+                    onTap: () => setModalState(() => selectedColor = color),
+                    child: Container(
+                      width: 45,
+                      margin: const EdgeInsets.only(right: 10),
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isSelected ? Colors.black : Colors.transparent,
+                          width: 3,
+                        ),
+                        // Thêm hiệu ứng đổ bóng cho màu đang chọn
+                        boxShadow: isSelected ? [BoxShadow(color: color.withOpacity(0.5), blurRadius: 5)] : [],
+                      ),
+                      child: isSelected ? const Icon(Icons.check, color: Colors.white, size: 20) : null,
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 20),
+            
+            // --- PHẦN CHỌN ICON (Giữ nguyên logic cũ nhưng cập nhật màu) ---
+            const Text('Chọn Icon:', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 180,
+              child: GridView.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 5, // Tăng lên 5 cho gọn
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                ),
+                itemCount: availableIcons.length,
+                itemBuilder: (context, index) {
+                  final icon = availableIcons[index];
+                  bool isSelected = selectedIcon == icon;
+                  return GestureDetector(
+                    onTap: () => setModalState(() => selectedIcon = icon),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        // Khi chọn icon, nó sẽ hiện màu đang chọn ở nền mờ
+                        color: isSelected ? selectedColor.withOpacity(0.2) : Colors.grey[100],
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: isSelected ? selectedColor : Colors.transparent, width: 2),
+                      ),
+                      child: Icon(icon, color: isSelected ? selectedColor : Colors.grey[600]),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 20),
+            
+            // Nút Xác nhận
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isExpense ? Colors.red : Colors.green,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () {
+                  final name = _newCategoryController.text.trim();
+                  if (name.isNotEmpty) {
+                    final newCat = CategoryModel(
+                      name: name,
+                      icon: selectedIcon,
+                      color: selectedColor, // Lưu màu sắc đã chọn vào DB
+                      isExpense: isExpense,
+                    );
+                    context.read<CategoryProvider>().addCategory(newCat);
+                    _newCategoryController.clear();
+                    Navigator.pop(context);
                   }
-                });
-                _newCategoryController.clear();
-                Navigator.pop(context);
-              }
-            },
-          ),
-          const SizedBox(height: 20),
-        ],
+                },
+                child: const Text('Xác nhận thêm', style: TextStyle(color: Colors.white, fontSize: 16)),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
     ),
   );
@@ -101,15 +201,18 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     return;
   }
-  String cleanAmount = _amountController.text.replaceAll(',', '');
-  double finalAmount = double.tryParse(cleanAmount) ?? 0.0;
-  final currentCategories = isExpense ? localExpenseCategories : localIncomeCategories;
-  final selectedCategoryName = currentCategories[selectedCategoryIndex].name;
+  final categoryProvider = context.read<CategoryProvider>();
+    final currentCategories = isExpense ? categoryProvider.expenseCategories : categoryProvider.incomeCategories;
+    
+    final selectedCategory = currentCategories[selectedCategoryIndex];
+    
+    String cleanAmount = _amountController.text.replaceAll(',', '');
+    double finalAmount = double.tryParse(cleanAmount) ?? 0.0;
   final newTransaction = TransactionModel(
-    title: _noteController.text.isEmpty ? selectedCategoryName : _noteController.text,
+    title: _noteController.text.isEmpty ? selectedCategory.name : _noteController.text,
     amount: finalAmount,
     date: _selectedDate,
-    categoryName: selectedCategoryName,
+    categoryName: selectedCategory.name,
     isExpense: isExpense,
   );
   context.read<TransactionProvider>().addTransaction(newTransaction);
@@ -228,7 +331,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: Colors.teal[400],
+      backgroundColor: context.watch<ThemeProvider>().primaryColor,
       elevation: 0,
       centerTitle: true,
       title: Container(
@@ -336,7 +439,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildCategoryGrid() {
-    final currentCategories = isExpense ? localExpenseCategories : localIncomeCategories;
+    final categoryProvider = context.watch<CategoryProvider>();
+    final currentCategories = isExpense ? categoryProvider.expenseCategories : categoryProvider.incomeCategories;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -350,7 +454,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _showCategoryManager(); // Đổi từ _showAddCategoryDialog thành _showCategoryManager
   } else {
     setState(() {
-      selectedCategoryName = category.name; 
       selectedCategoryIndex = index; 
     });
   }

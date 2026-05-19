@@ -6,27 +6,32 @@ import 'screens/budget_screen.dart';
 import 'screens/other_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/transaction_provider.dart';
-import 'providers/category_provider.dart'; // MỚI: Import CategoryProvider
-import 'package:intl/date_symbol_data_local.dart';
+import 'providers/category_provider.dart';
+import 'providers/theme_provider.dart';
+import 'providers/LanguageProvider.dart';
+import 'providers/CurrencyProvider.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Khởi tạo định dạng ngày tháng tiếng Việt
-  await initializeDateFormatting('vi', null);
+  await EasyLocalization.ensureInitialized();
 
   runApp(
-    // Sử dụng MultiProvider để quản lý nhiều Provider cùng lúc
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(
-          create: (context) => TransactionProvider()..fetchTransactions(),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => CategoryProvider()..fetchCategories(), // MỚI: Khởi tạo và tải danh mục
-        ),
-      ],
-      child: const MoneyManagerApp(),
+    // Bọc EasyLocalization ở ngoài cùng
+    EasyLocalization(
+      supportedLocales: const [Locale('vi', 'VN'), Locale('en', 'US')],
+      path: 'assets/langs',
+      fallbackLocale: const Locale('vi', 'VN'),
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(create: (_) => LanguageProvider()),
+          ChangeNotifierProvider(create: (_) => CurrencyProvider()),
+          ChangeNotifierProvider(create: (context) => TransactionProvider()..fetchTransactions()),
+          ChangeNotifierProvider(create: (context) => CategoryProvider()..fetchCategories()),
+        ],
+        child: const MoneyManagerApp(),
+      ),
     ),
   );
 }
@@ -36,11 +41,16 @@ class MoneyManagerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
     return MaterialApp(
+      localizationsDelegates: context.localizationDelegates,
+      supportedLocales: context.supportedLocales,
+      locale: context.locale,
       title: 'Quản lý tài chính',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        primarySwatch: Colors.teal, 
+       primaryColor: themeProvider.primaryColor,
+        appBarTheme: AppBarTheme(backgroundColor: themeProvider.primaryColor),
         useMaterial3: true,
         // Tùy chỉnh màu icon cho đồng bộ với theme teal của bạn
         navigationBarTheme: NavigationBarThemeData(
@@ -100,30 +110,30 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _onItemTapped,
-        backgroundColor: Colors.teal[400],
+        backgroundColor: context.watch<ThemeProvider>().primaryColor,
         elevation: 10,
         // Màu vệt sáng khi nhấn vào icon
         indicatorColor: Colors.white.withOpacity(0.2), 
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.edit_rounded, color: Colors.white), 
-            label: 'Nhập vào'
+            label: 'input_tab'.tr()
           ),
           NavigationDestination(
             icon: Icon(Icons.calendar_month_rounded, color: Colors.white), 
-            label: 'Lịch'
+            label: 'calendar_tab'.tr()
           ),
           NavigationDestination(
             icon: Icon(Icons.pie_chart_rounded, color: Colors.white), 
-            label: 'Báo cáo'
+            label: 'report_tab'.tr()
           ),
           NavigationDestination(
             icon: Icon(Icons.account_balance_rounded, color: Colors.white), 
-            label: 'Ngân sách'
+            label: 'budget_tab'.tr()
           ),
           NavigationDestination(
             icon: Icon(Icons.more_horiz_rounded, color: Colors.white), 
-            label: 'Khác'
+            label: 'other_tab'.tr()
           ),
         ],
       ),

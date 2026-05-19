@@ -87,6 +87,15 @@ class DatabaseHelper {
       {'name': 'Ăn uống', 'iconCode': Icons.fastfood_rounded.codePoint, 'colorValue': Colors.orange.value, 'isExpense': 1},
       {'name': 'Di chuyển', 'iconCode': Icons.directions_car_rounded.codePoint, 'colorValue': Colors.blue.value, 'isExpense': 1},
       {'name': 'Tiền lương', 'iconCode': Icons.payments_rounded.codePoint, 'colorValue': Colors.green.value, 'isExpense': 0},
+      {'name': 'Giải trí', 'iconCode': Icons.movie_rounded.codePoint, 'colorValue': Colors.purple.value, 'isExpense': 1},
+      {'name': 'Mua sắm', 'iconCode': Icons.shopping_cart_rounded.codePoint, 'colorValue': Colors.red.value, 'isExpense': 1},
+      {'name': 'Đầu tư', 'iconCode': Icons.trending_up_rounded.codePoint, 'colorValue': Colors.teal.value, 'isExpense': 0},
+      {'name': 'Sức khỏe', 'iconCode': Icons.health_and_safety_rounded.codePoint, 'colorValue': Colors.pink.value, 'isExpense': 1},
+      {'name': 'Mỹ phẩm', 'iconCode': Icons.brush_rounded.codePoint, 'colorValue': Colors.brown.value, 'isExpense': 1},
+      {'name': 'Liên lạc', 'iconCode': Icons.phone_rounded.codePoint, 'colorValue': Colors.cyan.value, 'isExpense': 1},
+      {'name': 'Tiền thưởng', 'iconCode': Icons.card_giftcard_rounded.codePoint, 'colorValue': Colors.lime.value, 'isExpense': 0},
+      {'name': 'Học phí', 'iconCode': Icons.school_rounded.codePoint, 'colorValue': Colors.indigo.value, 'isExpense': 1},
+      {'name': 'Thu phụ cấp', 'iconCode': Icons.attach_money_rounded.codePoint, 'colorValue': Colors.amber.value, 'isExpense': 0},
       // Bạn có thể thêm các mục khác vào đây
     ];
 

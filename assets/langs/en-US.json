@@ -1,0 +1,13 @@
+{
+  "settings": "Settings",
+  "language": "Language",
+  "home": "Home",
+  "input_tab": "Input",
+  "calendar_tab": "Calendar",
+  "report_tab": "Report",
+  "budget_tab": "Budget",
+  "other_tab": "Other",
+  "app_title": "Financial Manager",
+  "language_title": "Language",
+  "theme_title": "Change Theme Color"
+}

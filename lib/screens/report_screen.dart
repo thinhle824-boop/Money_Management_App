@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import '../providers/transaction_provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'category_detail_screen.dart';
-
+import '../providers/theme_provider.dart';
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
 
@@ -98,7 +98,7 @@ class _ReportScreenState extends State<ReportScreen> {
   // --- 1. AppBar (Fix lỗi undefined) ---
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: Colors.teal[400],
+      backgroundColor: context.watch<ThemeProvider>().primaryColor,
       elevation: 0.5,
       centerTitle: true,
       leading: IconButton(
